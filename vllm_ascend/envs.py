@@ -49,7 +49,6 @@ def _bool_env(name: str, default: bool) -> bool:
 
 
 env_variables: dict[str, Callable[[], Any]] = {
-    "VLLM_ASCEND_TREE_FUSED_TOPK_LSE": lambda: _bool_env("VLLM_ASCEND_TREE_FUSED_TOPK_LSE", True),
     "VLLM_ASCEND_TREE_HEAD_TILED_PRIVATE": lambda: _bool_env("VLLM_ASCEND_TREE_HEAD_TILED_PRIVATE", True),
     # max compile thread number for package building. Usually, it is set to
     # the number of CPU cores. If not set, the default value is None, which

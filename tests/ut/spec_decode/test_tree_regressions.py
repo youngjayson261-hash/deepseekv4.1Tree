@@ -221,7 +221,8 @@ def test_markov_single_root_rounds_bias_before_add():
     with patch.dict(scorer.score.__globals__, select_candidates=select):
         scorer.score(NS(width=1), ctx, 0, False)
     model.markov_bias.assert_called_once()
-    np.testing.assert_array_equal(select.call_args.args[0], [[[0.0, 3.0]]])
+    np.testing.assert_array_equal(select.call_args.args[0] + select.call_args.kwargs["bias"], [[[0.0, 3.0]]])
+    assert select.call_args.kwargs["bias"].dtype == np.float16
     assert "linear" not in scorer.score.__code__.co_names
 
 
