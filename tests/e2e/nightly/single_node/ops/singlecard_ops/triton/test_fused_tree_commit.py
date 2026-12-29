@@ -13,11 +13,10 @@ import torch_npu  # noqa: F401
 from vllm.config.compilation import CUDAGraphMode
 
 from tests.e2e.nightly.single_node.ops.singlecard_ops.triton.tree_test_utils import empty_layout
-from vllm_ascend.ops.triton.spec_decode.tree.a5_packed_pages import allocate_a5_scratch_plane
 from vllm_ascend.ops.triton.spec_decode.tree.node_pool import build_ancestors
 from vllm_ascend.worker.v2.spec_decode.tree.commit import commit_verified, publish_packed
 from vllm_ascend.worker.v2.spec_decode.tree.full_graph import TreePostGraph, TreeQueryGraph
-from vllm_ascend.worker.v2.spec_decode.tree.kv_binding import CachePlane, LaneLayout
+from vllm_ascend.worker.v2.spec_decode.tree.kv_binding import CachePlane, LaneLayout, allocate_a5_scratch_plane
 from vllm_ascend.worker.v2.spec_decode.tree.rejection_sampler import TreeAcceptance
 from vllm_ascend.worker.v2.spec_decode.tree.transport import compact_context
 

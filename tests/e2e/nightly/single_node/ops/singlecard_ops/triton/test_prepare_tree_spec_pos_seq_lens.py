@@ -13,11 +13,9 @@ import torch_npu  # noqa: F401
 from vllm.v1.worker.gpu.input_batch import combine_sampled_and_draft_tokens, expand_idx_mapping, prepare_pos_seq_lens
 
 from tests.e2e.nightly.single_node.ops.singlecard_ops.triton.tree_test_utils import empty_layout, i32
-from vllm_ascend.ops.triton.spec_decode.tree.a5_packed_pages import (
-    allocate_a5_scratch_plane,
-    build_a5_scratch_write_slots,
-)
+from vllm_ascend.ops.triton.spec_decode.tree.a5_packed_pages import build_a5_scratch_write_slots
 from vllm_ascend.worker.v2.spec_decode.tree.chain_pack import stage_tree_batch
+from vllm_ascend.worker.v2.spec_decode.tree.kv_binding import allocate_a5_scratch_plane
 from vllm_ascend.worker.v2.spec_decode.tree.mixed_batch import TreeShape
 
 

@@ -8,21 +8,8 @@ from vllm.triton_utils import tl, triton
 
 @triton.jit(do_not_specialize=["N"])
 def _ancestor_rows_kernel(
-    Parents,
-    Depths,
-    Counts,
-    Req,
-    Qsl,
-    Ancestors,
-    Visible,
-    NodeDepth,
-    Hidden,
-    Parent,
-    PWIDTH: tl.constexpr,
-    MAX_DEPTH: tl.constexpr,
-    N,
-    BLOCK: tl.constexpr,
-    ROWS: tl.constexpr,
+    Parents, Depths, Counts, Req, Qsl, Ancestors, Visible, NodeDepth, Hidden, Parent,
+    PWIDTH: tl.constexpr, MAX_DEPTH: tl.constexpr, N, BLOCK: tl.constexpr, ROWS: tl.constexpr,
 ):
     index = tl.program_id(0) * ROWS + tl.arange(0, ROWS)
     valid = index < N
@@ -50,8 +37,6 @@ def _ancestor_rows_kernel(
     tl.store(Hidden + node, tl.where(live, node, root), valid)
     tl.store(Parent + node, root + parent, valid)
 
-    # Seed the diagonal and reuse the already loaded parent for the
-    # next column. Only intermediate hops need further parent gathers.
     cols = tl.arange(0, BLOCK)
     diagonal = (cols[None, :] == depth[:, None]) & (depth[:, None] > 0)
     ancestors = tl.where(diagonal, node[:, None], root[:, None])
@@ -73,11 +58,7 @@ def _ancestor_rows_kernel(
 
 
 def build_ancestors(parents, depths, counts, req_ids, qsl, max_depth):
-    """Return device ancestor IDs and validity; host supplies only capacities.
-
-    Each row contains the root followed by its ancestors through the node.
-    Padding uses a safe root address and a false visibility bit.
-    """
+    """Return device ancestor IDs and validity; host supplies only capacities."""
     n = req_ids.numel()
     ancestors = torch.empty((n, max_depth + 1), dtype=torch.long, device=parents.device)
     visible = torch.empty_like(ancestors, dtype=torch.bool)
@@ -87,20 +68,7 @@ def build_ancestors(parents, depths, counts, req_ids, qsl, max_depth):
     if n:
         rows = 8
         _ancestor_rows_kernel[(triton.cdiv(n, rows),)](
-            parents,
-            depths,
-            counts,
-            req_ids,
-            qsl,
-            ancestors,
-            visible,
-            node_depth,
-            hidden,
-            parent,
-            parents.shape[1],
-            max_depth,
-            n,
-            triton.next_power_of_2(max_depth + 1),
-            ROWS=rows,
+            parents, depths, counts, req_ids, qsl, ancestors, visible, node_depth, hidden, parent,
+            parents.shape[1], max_depth, n, triton.next_power_of_2(max_depth + 1), ROWS=rows,
         )
     return ancestors, visible, node_depth, hidden, parent

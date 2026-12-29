@@ -10,14 +10,16 @@ from vllm.forward_context import get_forward_context
 
 from vllm_ascend.ops import packaged_attention as ops
 from vllm_ascend.ops.triton.spec_decode.tree.a5_packed_pages import (
-    allocate_a5_scratch_plane,
     build_a5_scratch_write_slots,
     build_a5_tree_ori_indices,
-    build_a5_verify_block_table,
 )
 from vllm_ascend.worker.device_metadata import DeviceMetadataStage, wait_for_device_metadata
 from vllm_ascend.worker.v2.spec_decode.tree.commit import publish_packed
-from vllm_ascend.worker.v2.spec_decode.tree.kv_binding import CachePlane
+from vllm_ascend.worker.v2.spec_decode.tree.kv_binding import (
+    CachePlane,
+    allocate_a5_scratch_plane,
+    build_a5_verify_block_table,
+)
 
 
 def prepare_static_slots(plan, metadata, layers):

@@ -80,18 +80,25 @@ def stage_tree_batch(batch, pool, shape):
     # Rows scheduled as tree placeholders remain distinct from linear
     # prompts even when the stored proposal was invalidated.
     tree_requests = (cu[1:] - cu[:-1]) > 1
-    linear_lengths = None
     if mixed:
         linear_lengths = torch.tensor(geometry.linear_lengths, device=qsl.device, dtype=torch.int32)
         tree_requests = tree_requests & (linear_lengths == 0)
         counts = torch.where(tree_requests, counts, 0)
+    else:
+        zero_cache = getattr(pool, "_zero_linear_lengths", None)
+        if zero_cache is None:
+            zero_cache = pool._zero_linear_lengths = {}
+        zkey = (qsl.device, r)
+        if zkey not in zero_cache:
+            zero_cache[zkey] = torch.zeros(r, device=qsl.device, dtype=torch.int32)
+        linear_lengths = zero_cache[zkey]
     tree.num_nodes = counts.contiguous()
     ancestors, _, depths, _, parent = build_ancestors(
         tree.parents, tree.depths, tree.num_nodes, owners, qsl, shape.depth
     )
     scheduled = tree_requests[owners]
     token_valid = local <= tree.num_nodes[owners]
-    if linear_lengths is not None:
+    if mixed:
         token_valid = torch.where(scheduled, token_valid, local < linear_lengths[owners])
     original = batch.positions[:n]
     prefix = original[qsl[:-1].long()]

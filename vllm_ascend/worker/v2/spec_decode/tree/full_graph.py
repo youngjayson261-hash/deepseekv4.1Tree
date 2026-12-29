@@ -157,6 +157,7 @@ class TreeTargetGraph:
             n_req=rows,
             max_q=shape.depth + 1,
             mixed=False,
+            linear_lengths=torch.zeros(rows, dtype=torch.int32, device=device),
             req_cu=tuple(range(0, n + 1, width)),
             req_ids=offsets // width,
             local=offsets % width,

@@ -10,7 +10,7 @@ import torch
 from vllm.triton_utils import tl, triton
 
 if TYPE_CHECKING:
-    from vllm_ascend.ops.triton.spec_decode.tree.a5_packed_pages import A5PlaneScratch
+    from vllm_ascend.worker.v2.spec_decode.tree.kv_binding import A5PlaneScratch
 
 
 @triton.jit

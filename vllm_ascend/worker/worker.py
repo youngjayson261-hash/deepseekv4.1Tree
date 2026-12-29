@@ -1250,6 +1250,37 @@ class NPUWorker(GPUWorker):
                         if tree is not None and tree.enabled is True:
                             execute = self._execute_tree_warmup
                         warmup_kernels(self.model_runner, execute, self.sample_tokens)
+                        if (
+                            tree is not None
+                            and tree.enabled is True
+                            and isinstance(getattr(self.model_runner, "max_num_reqs", 0), int)
+                            and self.model_runner.max_num_reqs >= 2
+                        ):
+                            from vllm.v1.worker.gpu.warmup import run_mixed_prefill_decode_warmup
+
+                            min_mixed = self.model_runner.decode_query_len + 1
+                            # Cover all mixed-batch Triton paths, indexer_prologue_qw T buckets
+                            # ([33..112] and [113..3072]), and mqsmla addr_mode transitions
+                            # (local/local32 <= 128 vs pipe/pipe32 > 128) at startup.
+                            mixed_targets = dict.fromkeys(
+                                min(max(target, min_mixed), self.model_runner.max_num_tokens)
+                                for target in (33, 64, 80, 96, 112, 272)
+                            )
+                            for mixed_tokens in mixed_targets:
+                                run_mixed_prefill_decode_warmup(
+                                    self.model_runner,
+                                    execute,
+                                    self.sample_tokens,
+                                    mixed_tokens,
+                                    req_id_prefix=f"_v2_mixed_warmup_tree_{mixed_tokens}",
+                                )
+                            speculator = getattr(self.model_runner, "speculator", None)
+                            if speculator is not None and hasattr(speculator, "reset_state"):
+                                speculator.reset_state()
+                            zeroer = getattr(self.model_runner, "kv_block_zeroer", None)
+                            if zeroer is not None:
+                                zeroer.zero_block_ids([0])
+                            torch.npu.synchronize()
                 except torch.OutOfMemoryError:
                     # A warmup is an optimization, never a reason to fail engine
                     # startup: fall back to compiling those kernels on first use.

@@ -59,6 +59,13 @@ def commit_rows(plan, descriptors, winners, active):
             FOLDED=folded,
         )
     for ring, rows, blocks in plan["rings"]:
+        linear_lengths = plan.get("linear_lengths")
+        if linear_lengths is None:
+            if plan.get("mixed"):
+                raise ValueError("Mixed batch commit requires linear_lengths")
+            import torch
+
+            linear_lengths = torch.zeros(plan["n_req"], dtype=torch.int32, device=plan["counts"].device)
         commit_ring_rows[(plan["n_req"], ring.shape[1])](
             ring,
             rows,
@@ -70,11 +77,10 @@ def commit_rows(plan, descriptors, winners, active):
             winners,
             plan["depths"],
             plan["ancestors"],
+            linear_lengths,
             PAGE=ring.stride(0),
             ROWS=ring.shape[1],
             WIDTH=rows.shape[1],
-            LinearLengths=plan.get("linear_lengths"),
-            TREE_ONLY=not plan["mixed"],
             MAX_Q=plan["max_q"],
         )
 

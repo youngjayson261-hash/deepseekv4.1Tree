@@ -7,22 +7,8 @@ from vllm.triton_utils import tl, triton
 
 @triton.jit
 def commit_ring_rows(
-    Ring,
-    Projected,
-    Blocks,
-    Qsl,
-    Prefix,
-    Counts,
-    Active,
-    Winners,
-    Depths,
-    Ancestors,
-    PAGE: tl.constexpr,
-    ROWS: tl.constexpr,
-    WIDTH: tl.constexpr,
-    MAX_Q: tl.constexpr,
-    LinearLengths=None,
-    TREE_ONLY: tl.constexpr = False,
+    Ring, Projected, Blocks, Qsl, Prefix, Counts, Active, Winners, Depths, Ancestors, LinearLengths,
+    PAGE: tl.constexpr, ROWS: tl.constexpr, WIDTH: tl.constexpr, MAX_Q: tl.constexpr,
 ):
     req = tl.program_id(0)
     back = tl.program_id(1)
@@ -30,18 +16,14 @@ def commit_ring_rows(
     if block <= 0:
         return
     root = tl.load(Qsl + req)
-    length = tl.load(Qsl + req + 1) - root
     tree = tl.load(Counts + req) > 0
-    if TREE_ONLY:
-        if tl.load(Counts + req) <= 0:
-            return
-    if LinearLengths is not None:
-        length = tl.load(LinearLengths + req)
     winner = tl.load(Winners + req)
     if tree:
         if tl.load(Active + req) == 0:
             return
         length = tl.load(Depths + winner).to(tl.int32) + 1
+    else:
+        length = tl.load(LinearLengths + req)
     depth = length - back - 1
     if depth >= 0:
         row = root + depth
