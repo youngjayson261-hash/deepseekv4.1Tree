@@ -185,13 +185,8 @@ def test_context_only_and_short_draft_publication_bounds(width: int, expected: i
 
     old_torch = sys.modules.get("torch")
     old_utils = sys.modules.get("vllm.v1.worker.gpu.spec_decode.utils")
-    old_compact = sys.modules.get("vllm_ascend.ops.triton.spec_decode.tree.fused_compact_query")
     sys.modules["torch"] = Mock()
     sys.modules["vllm.v1.worker.gpu.spec_decode.utils"] = NS(DraftTokensHandler=BaseHandler)
-    sys.modules["vllm_ascend.ops.triton.spec_decode.tree.fused_compact_query"] = NS(
-        CompactQueryWorkspace=object,
-        fused_compact_tree_query_=lambda **kwargs: False,
-    )
     try:
         cls = runpy.run_path(str(TRANSPORT_PATH))["TreeDraftTokensHandler"]
     finally:
@@ -203,10 +198,6 @@ def test_context_only_and_short_draft_publication_bounds(width: int, expected: i
             sys.modules.pop("vllm.v1.worker.gpu.spec_decode.utils", None)
         else:
             sys.modules["vllm.v1.worker.gpu.spec_decode.utils"] = old_utils
-        if old_compact is None:
-            sys.modules.pop("vllm_ascend.ops.triton.spec_decode.tree.fused_compact_query", None)
-        else:
-            sys.modules["vllm_ascend.ops.triton.spec_decode.tree.fused_compact_query"] = old_compact
 
     shape = runpy.run_path(str(TREE / "mixed_batch.py"))["TreeShape"](7, 15, 8)
     handler = cls.__new__(cls)

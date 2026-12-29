@@ -14,12 +14,7 @@ class A5TreeVerifyState:
         self.prepare_workspace()
 
     def prepare_workspace(self):
-        if self.workspace is None:
-            from .transport import CompactQueryWorkspace
-
-            self.workspace = CompactQueryWorkspace.allocate(
-                self.pool.tokens.shape[0], self.shape.depth + 1, self.pool.tokens.device
-            )
+        pass
 
     def reset_request(self, req_index):
         from .chain_pack import reset_slot
@@ -81,7 +76,7 @@ class A5TreeVerifyState:
         if not batch.tree_committed:
             raise RuntimeError("Tree context compaction requires a committed path")
         self.prepare_workspace()
-        compact_context(batch, hidden, aux, workspace=self.workspace, stats=self.graph_stats)
+        compact_context(batch, hidden, aux, stats=self.graph_stats)
 
     def release(self):
         if self.graph_manager is not None:

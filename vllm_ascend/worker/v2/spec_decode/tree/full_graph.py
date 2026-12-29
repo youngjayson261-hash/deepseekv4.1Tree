@@ -9,10 +9,12 @@ own ACL graphs. All three consume the same fixed-address verification plan.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 import torch
 
 from .commit import build_descriptors, commit_rows
-from .transport import CompactQueryWorkspace, fused_compact_tree_query_, unique_context
+from .transport import compact_tree_query_torch_, unique_context
 
 
 def _binding(tensor):
@@ -108,19 +110,22 @@ class TreePostGraph:
 
 
 class TreeQueryGraph:
-    """Capture the 1D plan and UB-staged in-place gather on target output views."""
+    """Capture the alias-safe in-place gather on target output views."""
 
     def __init__(self, plan, post, tensors, positions, stream):
         self.bindings = tuple(_binding(x) for x in (*tensors, positions))
-        self.workspace = CompactQueryWorkspace.allocate(plan["n_req"], plan["max_q"], positions.device)
+        with torch.npu.stream(stream) if stream is not None else nullcontext():
+            self._rows = torch.arange(plan["n"], device=positions.device)
         self.graph = _capture(
-            lambda: fused_compact_tree_query_(
-                tensors=tensors,
-                path_node_ids=post.path,
-                query_start_loc=plan["query_start_loc"],
-                active=post.active,
-                linearize_positions=positions,
-                workspace=self.workspace,
+            lambda: compact_tree_query_torch_(
+                tensors,
+                positions,
+                post.path,
+                plan["query_start_loc"],
+                post.active,
+                plan["req_ids"],
+                plan["local"],
+                self._rows,
             ),
             stream,
         )
@@ -247,8 +252,6 @@ class TreeFullGraphManager:
                     self.stats.record_capture("post")
                     if target.query.graph is not None:
                         self.stats.record_capture("query")
-                    workspace = target.query.workspace
-                    self.stats.set_workspace_bytes("query", desc, workspace.src.nbytes + workspace.dst.nbytes)
         if capture_stream is not None:
             torch.npu.current_stream().wait_stream(capture_stream)
         self.capturing = False

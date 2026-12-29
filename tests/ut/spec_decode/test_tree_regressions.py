@@ -236,10 +236,6 @@ def test_publication_never_expands_a_truncated_draft(width, expected):
         {
             "torch": Mock(),
             "vllm.v1.worker.gpu.spec_decode.utils": NS(DraftTokensHandler=Handler),
-            "vllm_ascend.ops.triton.spec_decode.tree.fused_compact_query": NS(
-                CompactQueryWorkspace=object,
-                fused_compact_tree_query_=lambda **kwargs: False,
-            ),
         },
     ):
         cls = runpy.run_path(str(TREE / "transport.py"))["TreeDraftTokensHandler"]
