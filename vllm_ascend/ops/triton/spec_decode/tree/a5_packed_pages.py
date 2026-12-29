@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import torch
 from vllm.triton_utils import tl, triton
 
-from vllm_ascend.worker.v2.spec_decode.tree.kv_layout import LaneLayout
+from vllm_ascend.worker.v2.spec_decode.tree.kv_binding import LaneLayout
 
 
 @dataclass(frozen=True)

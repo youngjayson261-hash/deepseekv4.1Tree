@@ -10,9 +10,9 @@ import torch
 import torch_npu  # noqa: F401
 
 from tests.e2e.nightly.single_node.ops.singlecard_ops.triton.tree_test_utils import empty_layout, i32
-from vllm_ascend.worker.v2.spec_decode.tree.acceptance import TreeAcceptance
 from vllm_ascend.worker.v2.spec_decode.tree.layout import finalize_tree_layout_torch
 from vllm_ascend.worker.v2.spec_decode.tree.rejection_sampler import (
+    TreeAcceptance,
     greedy_tree_reject,
     greedy_tree_reject_torch,
 )

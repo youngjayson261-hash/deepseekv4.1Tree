@@ -7,6 +7,37 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class LaneLayout:
+    """Physical scratch geometry. No request or scheduler owns a tail page."""
+
+    rows: int
+    width: int
+
+    def __post_init__(self):
+        if not 1 <= self.width <= 64 or self.rows % self.stride:
+            raise ValueError("Tree lanes must fit within one storage page")
+
+    @property
+    def stride(self):
+        return max(16, 1 << (self.width - 1).bit_length())
+
+    def pages(self, requests):
+        return (requests * self.stride + self.rows - 1) // self.rows
+
+    def address(self, request):
+        return divmod(request * self.stride, self.rows)
+
+
+def attach_tree_plan(plan, metadata):
+    """Share one per-step tree plan across the target's metadata groups."""
+    from vllm_ascend.attention.dsa_v41 import AscendDSAV41Metadata
+
+    for value in metadata.values():
+        if isinstance(value, AscendDSAV41Metadata):
+            value.tree_plan = plan
+
+
+@dataclass(frozen=True)
 class CachePlane:
     tensor: object
     table: object

@@ -16,7 +16,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3] / "vllm_ascend"
 TREE = ROOT / "worker/v2/spec_decode/tree"
 COMMIT_PATH = TREE / "commit.py"
-SHARED_META_PATH = TREE / "shared_metadata.py"
+KV_BINDING_PATH = TREE / "kv_binding.py"
 VERIFY_STATE_PATH = TREE / "verify_state.py"
 MODEL_RUNNER_PATH = ROOT / "worker/v2/model_runner.py"
 
@@ -125,7 +125,7 @@ def test_mixed_metadata_shares_single_tree_plan_instance(monkeypatch: pytest.Mon
             self.tree_plan = None
 
     monkeypatch.setitem(sys.modules, "vllm_ascend.attention.dsa_v41", NS(AscendDSAV41Metadata=FakeDSAMeta))
-    attach_tree_plan = runpy.run_path(str(SHARED_META_PATH))["attach_tree_plan"]
+    attach_tree_plan = runpy.run_path(str(KV_BINDING_PATH))["attach_tree_plan"]
 
     plan = {"n_req": 2, "width": 16, "mixed": True}
     g0, g1, other = FakeDSAMeta(), FakeDSAMeta(), NS(tree_plan=None)

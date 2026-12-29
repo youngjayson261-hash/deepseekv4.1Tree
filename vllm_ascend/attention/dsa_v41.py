@@ -58,7 +58,6 @@ from vllm_ascend.models.deepseek_v41.cache_config import (
     SUPPORTED_KV_CACHE_LAYOUTS,
     uses_a5_packed_cache,
 )
-from vllm_ascend.ops import cannbot_dsl as cbd
 from vllm_ascend.ops.rope_dsv4 import (
     get_cos_and_sin_dsa,
     get_full_cos_and_sin_dsa_for_layer,
@@ -442,17 +441,6 @@ class AscendDSAV41Impl:
 
     @classmethod
     def _normalize_kv(cls, attn, kv, cos, sin):
-        # Only forward interleaved KV RoPE. Inverse output RoPE stays separate.
-        if (
-            kv.ndim == 2
-            and kv.shape[-1] == attn.head_dim == 512
-            and attn.nope_head_dim == 448
-            and not getattr(attn.rotary_emb, "is_neox_style", False)
-            and getattr(attn.rotary_emb, "rotary_mode", "interleave") == "interleave"
-        ):
-            fused = cbd.kv_norm_rope(kv, attn.kv_norm, cos, sin)
-            if fused is not None:
-                return fused
         kv = attn.kv_norm(kv).view(-1, 1, attn.head_dim)
         cls._apply_rotary(attn, kv, cos, sin)
         return kv.squeeze(1)
@@ -465,12 +453,6 @@ class AscendDSAV41Impl:
         AscendDSAV41Impl._write_swa_cache(attn, metadata.swa, kv)
         if self.role.is_kv_source:
             self._compress_and_write_caches(attn, hidden_states, cos, sin, metadata, metadata)
-
-    def can_share_mx(self, attn):
-        if not self.multistream_dsv4_dsa_overlap:
-            return True
-        impl = attn.dsa_attn.dsa_attn.impl
-        return all(cv._is_mxfp8_dynamic and not cv._has_communication for cv in (impl.cv_wq_a, impl.cv_wkv))
 
     def _prepare_inputs_and_caches(self, attn, hidden_states, metadata, metadata_by_prefix):
         return self._preprocess(attn, hidden_states, metadata, metadata)
@@ -517,15 +499,12 @@ class AscendDSAV41Impl:
                 q_a = attn.wq_a(projection_input)
                 fused_index = self.role.is_index_source and attn.indexer.fused_prologue_qw is not None
                 projection = attn.dsa_attn.dsa_attn.impl.cv_wq_b if fused_index else None
-                if fused_index and (projection._has_communication or not projection._is_mxfp8_dynamic):
-                    qr, qr_mx = attn.q_norm(q_a), None
-                else:
-                    qr, qr_mx = cbd.norm_input(attn.q_norm, q_a, attn.wq_b)
+                qr = attn.q_norm(q_a)
                 if fused_index:
-                    qr = projection.quantize(qr) if qr_mx is None else qr_mx
+                    qr = projection.quantize(qr)
                     q = projection.matmul(*qr, bias=attn.wq_b.bias).unflatten(-1, (-1, attn.head_dim))
                 else:
-                    q = attn.wq_b(qr if qr_mx is None else qr_mx).unflatten(-1, (-1, attn.head_dim))
+                    q = attn.wq_b(qr).unflatten(-1, (-1, attn.head_dim))
                 kv = self._project_kv(attn, projection_input, cos, sin)
             else:
                 q = qr = None
@@ -665,11 +644,8 @@ class AscendDSAV41Impl:
             aux_stream.wait_event(part2_start)
             kv = wkv.matmul(kv_quant, kv_scale, bias=attn.wkv.bias)
             kv_matmul_done = aux_stream.record_event()
-        if wq_b._is_mxfp8_dynamic and not wq_b._has_communication:
-            qr, qr_mx = cbd.norm_input(attn.q_norm, q_a, attn.wq_b)
-        else:
-            qr, qr_mx = attn.q_norm(q_a), None
-        q_b_quant, q_b_scale = wq_b.quantize(qr) if qr_mx is None else qr_mx
+        qr = attn.q_norm(q_a)
+        q_b_quant, q_b_scale = wq_b.quantize(qr)
 
         # Part 3: Q_b matmul (Cube) overlaps KV norm and RoPE (Vector).
         # A5 prefill/mixed cache publication follows the stream join below.

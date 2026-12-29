@@ -16,7 +16,7 @@ import pytest
 
 TREE = Path(__file__).resolve().parents[3] / "vllm_ascend/worker/v2/spec_decode/tree"
 LAYOUT_PATH = TREE / "layout.py"
-NODE_POOL_PATH = TREE / "node_pool.py"
+CHAIN_PACK_PATH = TREE / "chain_pack.py"
 SPECULATOR_PATH = TREE / "speculator.py"
 
 
@@ -50,16 +50,18 @@ def _load_layout_and_pool(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setitem(sys.modules, "torch", fake_torch)
     layout_mod = runpy.run_path(str(LAYOUT_PATH))
     pkg = "vllm_ascend.worker.v2.spec_decode.tree"
+    monkeypatch.setitem(sys.modules, "vllm_ascend.ops.triton.spec_decode.tree.node_pool", NS(build_ancestors=None))
     monkeypatch.setitem(sys.modules, f"{pkg}.layout", NS(TreeLayout=layout_mod["TreeLayout"]))
+    monkeypatch.setitem(sys.modules, f"{pkg}.mixed_batch", NS(TreeMixedBatch=None))
     node_pool_ns = {
-        "__name__": f"{pkg}.node_pool",
+        "__name__": f"{pkg}.chain_pack",
         "__package__": pkg,
         "fields": fields,
         "torch": fake_torch,
         "TreeLayout": layout_mod["TreeLayout"],
     }
-    tree = ast.parse(NODE_POOL_PATH.read_text(encoding="utf-8"))
-    exec(compile(tree, str(NODE_POOL_PATH), "exec"), node_pool_ns)
+    tree = ast.parse(CHAIN_PACK_PATH.read_text(encoding="utf-8"))
+    exec(compile(tree, str(CHAIN_PACK_PATH), "exec"), node_pool_ns)
     return layout_mod["TreeLayout"], NS(**node_pool_ns)
 
 
@@ -107,7 +109,7 @@ def test_publish_scatters_topology_and_preserves_tokens(monkeypatch: pytest.Monk
 
 def test_request_slot_reset_invalidates_stale_topology(monkeypatch: pytest.MonkeyPatch):
     _, pool_api = _load_layout_and_pool(monkeypatch)
-    assert hasattr(pool_api, "reset_slot"), "node_pool.py must expose reset_slot(layout, index) for slot reuse"
+    assert hasattr(pool_api, "reset_slot"), "chain_pack.py must expose reset_slot(layout, index) for slot reuse"
 
     pool = pool_api.allocate_layout(4, 15, "cpu")
     _populate_proposals(pool, rows=4, seed=7)

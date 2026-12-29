@@ -9,11 +9,11 @@ from vllm_ascend.worker.v2.spec_decode.dflash.speculator import AscendDFlashSpec
 from vllm_ascend.worker.v2.spec_decode.dspark.speculator import AscendDSparkSpeculator
 
 from .builder import TreeBuilder
-from .draft_tokens import TreeDraftTokensHandler
+from .chain_pack import allocate_layout, publish, select_layout
 from .metrics import TreeGraphStats, TreeMetrics
-from .node_pool import allocate_layout, publish, select_layout
+from .mixed_batch import TreeShape
 from .scoring import IndependentScorer, MarkovScorer
-from .shape import TreeShape
+from .transport import TreeDraftTokensHandler
 from .verify_state import A5TreeVerifyState
 
 
@@ -25,7 +25,7 @@ class _TreeDraft:
         cfg.validate_backend(vllm_config.speculative_config)
         # DFlash allocates aux staging in its constructor, before tree_shape exists.
         self._target_width = cfg.budget + 1
-        self._best_first = cfg.tree_builder_mode == "best-first"
+        self._best_first = True
         super().__init__(vllm_config, device)
         self.tree_shape = TreeShape(self.num_speculative_steps, cfg.budget, cfg.topk)
         scorer = MarkovScorer(None) if self.markov else IndependentScorer()
@@ -33,9 +33,6 @@ class _TreeDraft:
             cfg.budget,
             cfg.topk,
             scorer,
-            depth_penalty=cfg.depth_penalty,
-            keep_origin_chain=cfg.keep_origin_chain,
-            builder_mode=cfg.tree_builder_mode,
             max_depth=cfg.max_depth,
         )
         self.proposals = allocate_layout(self.max_num_reqs, cfg.budget, device)

@@ -30,7 +30,7 @@ from vllm_ascend.ops.rotary_embedding import update_cos_sin
 from vllm_ascend.utils import vllm_version_is
 
 if TYPE_CHECKING:
-    from vllm_ascend.worker.v2.spec_decode.tree.acceptance import TreeAcceptance
+    from vllm_ascend.worker.v2.spec_decode.tree.rejection_sampler import TreeAcceptance
     from vllm_ascend.worker.v2.spec_decode.tree.full_graph import TreeTargetGraph
     from vllm_ascend.worker.v2.spec_decode.tree.layout import TreeLayout
 

@@ -14,7 +14,6 @@ import pytest
 
 TREE = Path(__file__).resolve().parents[3] / "vllm_ascend/worker/v2/spec_decode/tree"
 SAMPLER_PATH = TREE / "rejection_sampler.py"
-ACCEPTANCE_PATH = TREE / "acceptance.py"
 
 
 def test_rejection_sampler_ast_contract():
@@ -69,10 +68,9 @@ def _load_cpu_sampler_modules(monkeypatch: pytest.MonkeyPatch, torch_mod):
         spec.loader.exec_module(mod)
         return mod
 
-    acc_mod = _load("vllm_ascend.worker.v2.spec_decode.tree.acceptance", ACCEPTANCE_PATH)
     layout_mod = _load("vllm_ascend.worker.v2.spec_decode.tree.layout", TREE / "layout.py")
     sampler_mod = _load("vllm_ascend.worker.v2.spec_decode.tree.rejection_sampler", SAMPLER_PATH)
-    return acc_mod, layout_mod, sampler_mod
+    return sampler_mod, layout_mod, sampler_mod
 
 
 def _make_b15_k7_tree(torch, layout_mod, rows: int = 1):

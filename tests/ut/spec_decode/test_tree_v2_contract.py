@@ -24,7 +24,6 @@ ASCEND_CONFIG_PATH = DST / "ascend_config.py"
 TREE_CONFIG_PATH = DST / "tree_config.py"
 DSPARK_SPEC_PATH = DST / "worker/v2/spec_decode/dspark/speculator.py"
 TREE_SPEC_PATH = TREE / "speculator.py"
-DRAFT_TOKENS_PATH = TREE / "draft_tokens.py"
 COMMIT_PATH = TREE / "commit.py"
 CHAIN_PACK_PATH = TREE / "chain_pack.py"
 REJECTION_PATH = TREE / "rejection_sampler.py"
@@ -97,7 +96,7 @@ def test_dspark_set_attn_and_tree_propose_signatures():
 
 
 def test_dimension_contract_b15_k8():
-    shape_cls = runpy.run_path(str(TREE / "shape.py"))["TreeShape"]
+    shape_cls = runpy.run_path(str(TREE / "mixed_batch.py"))["TreeShape"]
     shape = shape_cls(depth=7, budget=15, topk=8)
     assert shape.depth == 7
     assert shape.budget == 15
@@ -133,7 +132,7 @@ def test_tree_spec_decode_and_alias_config_contract():
 
 def test_configure_tree_sampling_passes_async_scheduling_and_keeps_k(monkeypatch: pytest.MonkeyPatch):
     configure = _host_function(MODEL_RUNNER_PATH, "_configure_tree_sampling")
-    shape = runpy.run_path(str(TREE / "shape.py"))["TreeShape"](7, 15, 8)
+    shape = runpy.run_path(str(TREE / "mixed_batch.py"))["TreeShape"](7, 15, 8)
     rejection = Mock()
     monkeypatch.setitem(
         sys.modules,
@@ -186,10 +185,15 @@ def test_context_only_and_short_draft_publication_bounds(width: int, expected: i
 
     old_torch = sys.modules.get("torch")
     old_utils = sys.modules.get("vllm.v1.worker.gpu.spec_decode.utils")
+    old_compact = sys.modules.get("vllm_ascend.ops.triton.spec_decode.tree.fused_compact_query")
     sys.modules["torch"] = Mock()
     sys.modules["vllm.v1.worker.gpu.spec_decode.utils"] = NS(DraftTokensHandler=BaseHandler)
+    sys.modules["vllm_ascend.ops.triton.spec_decode.tree.fused_compact_query"] = NS(
+        CompactQueryWorkspace=object,
+        fused_compact_tree_query_=lambda **kwargs: False,
+    )
     try:
-        cls = runpy.run_path(str(DRAFT_TOKENS_PATH))["TreeDraftTokensHandler"]
+        cls = runpy.run_path(str(TRANSPORT_PATH))["TreeDraftTokensHandler"]
     finally:
         if old_torch is None:
             sys.modules.pop("torch", None)
@@ -199,8 +203,12 @@ def test_context_only_and_short_draft_publication_bounds(width: int, expected: i
             sys.modules.pop("vllm.v1.worker.gpu.spec_decode.utils", None)
         else:
             sys.modules["vllm.v1.worker.gpu.spec_decode.utils"] = old_utils
+        if old_compact is None:
+            sys.modules.pop("vllm_ascend.ops.triton.spec_decode.tree.fused_compact_query", None)
+        else:
+            sys.modules["vllm_ascend.ops.triton.spec_decode.tree.fused_compact_query"] = old_compact
 
-    shape = runpy.run_path(str(TREE / "shape.py"))["TreeShape"](7, 15, 8)
+    shape = runpy.run_path(str(TREE / "mixed_batch.py"))["TreeShape"](7, 15, 8)
     handler = cls.__new__(cls)
     handler.speculator = NS(tree_shape=shape, tree_builder=NS(num_selected_nodes=15))
     tokens = np.arange(30).reshape(2, 15)

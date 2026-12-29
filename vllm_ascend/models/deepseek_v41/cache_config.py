@@ -420,7 +420,7 @@ def tree_tail_layout(config, groups, tree):
     with distinct component offsets. SWA aliases start at the same byte
     offset as long KV and must each have their own range.
     """
-    from vllm_ascend.worker.v2.spec_decode.tree.kv_layout import LaneLayout
+    from vllm_ascend.worker.v2.spec_decode.tree.kv_binding import LaneLayout
 
     sizes, slots = _get_worker_layer_tuples(groups)
     specs = _specs_from_groups(groups)

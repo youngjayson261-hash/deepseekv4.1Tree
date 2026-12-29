@@ -22,7 +22,7 @@ class A5TreeVerifyState:
             )
 
     def reset_request(self, req_index):
-        from .node_pool import reset_slot
+        from .chain_pack import reset_slot
 
         reset_slot(self.pool, req_index)
 
@@ -52,7 +52,7 @@ class A5TreeVerifyState:
         return plan, full_tree
 
     def attach_metadata(self, plan, metadata, *, capture):
-        from .shared_metadata import attach_tree_plan
+        from .kv_binding import attach_tree_plan
 
         attach_tree_plan(plan, metadata)
         if capture:

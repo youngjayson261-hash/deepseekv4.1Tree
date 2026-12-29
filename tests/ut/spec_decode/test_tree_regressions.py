@@ -29,7 +29,7 @@ def host_function(path, name, **bindings):
 @pytest.mark.parametrize("budget", [7, 15, 31])
 def test_tree_sampler_and_grammar_use_verification_width(monkeypatch, budget):
     configure = host_function(TREE.parents[1] / "model_runner.py", "_configure_tree_sampling")
-    shape = runpy.run_path(str(TREE / "shape.py"))["TreeShape"](7, budget, 8)
+    shape = runpy.run_path(str(TREE / "mixed_batch.py"))["TreeShape"](7, budget, 8)
     rejection = Mock()
     monkeypatch.setitem(
         sys.modules, "vllm_ascend.worker.v2.spec_decode.tree.rejection_sampler", NS(TreeRejectionSampler=rejection)
@@ -232,10 +232,18 @@ def test_publication_never_expands_a_truncated_draft(width, expected):
             self.published = tokens
 
     with patch.dict(
-        sys.modules, {"torch": Mock(), "vllm.v1.worker.gpu.spec_decode.utils": NS(DraftTokensHandler=Handler)}
+        sys.modules,
+        {
+            "torch": Mock(),
+            "vllm.v1.worker.gpu.spec_decode.utils": NS(DraftTokensHandler=Handler),
+            "vllm_ascend.ops.triton.spec_decode.tree.fused_compact_query": NS(
+                CompactQueryWorkspace=object,
+                fused_compact_tree_query_=lambda **kwargs: False,
+            ),
+        },
     ):
-        cls = runpy.run_path(str(TREE / "draft_tokens.py"))["TreeDraftTokensHandler"]
-    shape = runpy.run_path(str(TREE / "shape.py"))["TreeShape"](3, 5, 2)
+        cls = runpy.run_path(str(TREE / "transport.py"))["TreeDraftTokensHandler"]
+    shape = runpy.run_path(str(TREE / "mixed_batch.py"))["TreeShape"](3, 5, 2)
     handler = cls.__new__(cls)
     handler.speculator = NS(tree_shape=shape, tree_builder=NS(num_selected_nodes=5))
     tokens = np.arange(10).reshape(2, 5)

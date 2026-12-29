@@ -9,9 +9,9 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[3] / "vllm_ascend/worker/v2/spec_decode/tree"
-TreeShape = runpy.run_path(str(ROOT / "shape.py"))["TreeShape"]
+TreeShape = runpy.run_path(str(ROOT / "mixed_batch.py"))["TreeShape"]
 Batch = runpy.run_path(str(ROOT / "mixed_batch.py"))["TreeMixedBatch"]
-LaneLayout = runpy.run_path(str(ROOT / "kv_layout.py"))["LaneLayout"]
+LaneLayout = runpy.run_path(str(ROOT / "kv_binding.py"))["LaneLayout"]
 
 
 class TestTreeGeometry(unittest.TestCase):

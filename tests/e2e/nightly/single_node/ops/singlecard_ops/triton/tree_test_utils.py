@@ -11,7 +11,7 @@ import math
 import numpy as np
 import torch
 
-from vllm_ascend.worker.v2.spec_decode.tree.node_pool import allocate_layout
+from vllm_ascend.worker.v2.spec_decode.tree.chain_pack import allocate_layout
 
 FP32_MIN_FINITE = float(np.float32(-3.4028234663852886e38))
 MAX_A5_BUDGET = 63

@@ -99,7 +99,7 @@ class DeepseekV41Compressor(nn.Module):
         """Treat each query as a one-token segment with an explicit predecessor."""
         from dataclasses import replace
 
-        from vllm_ascend.worker.v2.spec_decode.tree.state_rollback import predecessor_rows
+        from vllm_ascend.worker.v2.spec_decode.tree.commit import predecessor_rows
 
         plan = metadata.tree_plan
         positions = plan["positions"].int()

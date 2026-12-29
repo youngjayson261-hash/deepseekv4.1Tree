@@ -38,9 +38,13 @@ class TestTreeConfig(unittest.TestCase):
             {"topk": 17},
             {"topk": 1.5},
             {"method": "old"},
+            {"tree_builder_mode": "legacy"},
+            {"tree_builder_mode": "other"},
             {"depth_penalty": -1},
+            {"depth_penalty": 0.2},
             {"depth_penalty": float("nan")},
             {"keep_origin_chain": 1},
+            {"keep_origin_chain": True},
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 Config.parse(bad)

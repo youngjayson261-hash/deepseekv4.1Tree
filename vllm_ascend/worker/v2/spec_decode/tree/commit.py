@@ -79,6 +79,15 @@ def commit_rows(plan, descriptors, winners, active):
         )
 
 
+def predecessor_rows(plan):
+    """Verification reads committed state only at the tree root."""
+    import torch
+
+    rows = torch.arange(plan["n"], device=plan["parent"].device)
+    predecessor = torch.where(plan["tree_rows"], plan["parent"], rows - 1)
+    return torch.where(plan["local"] > 0, predecessor, -1).long().contiguous()
+
+
 def publish_packed(plan, winners, active):
     commit_rows(plan, build_descriptors(plan), winners, active)
     plan.pop("bound", None)

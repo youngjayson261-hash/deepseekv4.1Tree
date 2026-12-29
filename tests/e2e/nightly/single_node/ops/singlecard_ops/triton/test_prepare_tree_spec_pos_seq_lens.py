@@ -18,7 +18,7 @@ from vllm_ascend.ops.triton.spec_decode.tree.a5_packed_pages import (
     build_a5_scratch_write_slots,
 )
 from vllm_ascend.worker.v2.spec_decode.tree.chain_pack import stage_tree_batch
-from vllm_ascend.worker.v2.spec_decode.tree.shape import TreeShape
+from vllm_ascend.worker.v2.spec_decode.tree.mixed_batch import TreeShape
 
 
 def _make_pool(parents_rows, depths_rows, num_nodes_rows, budget):

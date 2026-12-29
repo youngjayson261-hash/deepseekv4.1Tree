@@ -17,7 +17,6 @@
 from __future__ import annotations
 
 import weakref
-from dataclasses import replace
 
 import torch
 import torch.nn.functional as F
@@ -281,7 +280,6 @@ class AscendMoERunner(MoERunner):  # type: ignore[no-redef]
         input_ids: torch.Tensor | None = None,
         shared_experts_input: torch.Tensor | None = None,
         *,
-        shared_mx: tuple[torch.Tensor, torch.Tensor] | None = None,
         prequantized_mx: tuple[torch.Tensor, ...] | None = None,
         image_token_mask: torch.Tensor | None = None,
         can_defer_add: bool = False,
@@ -325,7 +323,7 @@ class AscendMoERunner(MoERunner):  # type: ignore[no-redef]
             hidden_dim_unpadded = self.moe_config.hidden_dim_unpadded if self._quant_method.has_unpadded_output else 0
 
         layer_name = self._encode_layer_name()
-        if prequantized_mx is None and shared_mx is None:
+        if prequantized_mx is None:
             result = self._forward_entry(
                 hidden_states,
                 router_logits,
@@ -346,7 +344,6 @@ class AscendMoERunner(MoERunner):  # type: ignore[no-redef]
                 router_logits,
                 shared_experts_input,
                 input_ids,
-                shared_mx=shared_mx,
                 prequantized_mx=prequantized_mx,
                 image_token_mask=image_token_mask,
             )
@@ -834,7 +831,6 @@ class AscendMoERunner(MoERunner):  # type: ignore[no-redef]
         shared_experts_input: torch.Tensor | None,
         input_ids: torch.Tensor | None = None,
         *,
-        shared_mx: tuple[torch.Tensor, torch.Tensor] | None = None,
         prequantized_mx: tuple[torch.Tensor, ...] | None = None,
         image_token_mask: torch.Tensor | None = None,
     ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
@@ -891,15 +887,6 @@ class AscendMoERunner(MoERunner):  # type: ignore[no-redef]
                 if shared_input_is_gathered
                 else self.ascend_shared_experts.prepare_input_before_routed(shared_hidden_states)
             )
-            # The routed dispatcher owns its own quantization (including
-            # CEIL scales and MC2 layout). Only reuse unchanged local rows.
-            if (
-                shared_mx is not None
-                and not prepared_shared_input.is_gathered
-                and prepared_shared_input.hidden_states is shared_hidden_states
-                and shared_hidden_states.shape == shared_mx[0].shape
-            ):
-                prepared_shared_input = replace(prepared_shared_input, shared_mx=shared_mx)
             router_logits, shared_input_ready, router_output_ready, submitted_gate_up = (
                 self._prepare_router_and_milestones(
                     prepared_shared_input,

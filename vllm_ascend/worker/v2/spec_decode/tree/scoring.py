@@ -33,13 +33,7 @@ def best_first_capacities(budget: int, topk: int, depth: int) -> tuple[int, ...]
 
 def select_candidates(logits, width, *, keep_origin_chain=False, bias=None):
     """Full-vocabulary normalized edge scores; IDs remain in the input vocab."""
-    if logits.device.type == "npu":
-        if logits.shape[-1] < 4096:
-            from vllm_ascend.ops.triton.spec_decode.tree.fused_tree_ops import fused_select_candidates
-
-            if bias is not None:
-                logits = logits + bias
-            return fused_select_candidates(logits, width, keep_origin_chain=keep_origin_chain)
+    if logits.device.type == "npu" and logits.shape[-1] >= 4096:
         from vllm_ascend.ops.triton.spec_decode.tree.topk_lse_v2 import (
             select_candidates_topk_lse_v2,
         )

@@ -263,10 +263,8 @@ class ModelAclGraphManager(AscendGraphManagerMixin, ModelCudaGraphManager):
             if actual != expected:
                 raise ValueError(f"Tree capture grid mismatch for width {width}: expected {expected}, got {actual}")
         if self.tree_shape is not None and self.needs_capture():
-            from vllm_ascend.ops.cannbot_dsl import preload_available_cbd_kernels
             from vllm_ascend.worker.v2.spec_decode.tree.full_graph import TreeFullGraphManager
 
-            preload_available_cbd_kernels()
             verify_state = self.model_runner.speculator.verify_state
             self.tree_full_graph_manager = TreeFullGraphManager(self.tree_shape, verify_state.graph_stats)
             verify_state.graph_manager = self.tree_full_graph_manager
