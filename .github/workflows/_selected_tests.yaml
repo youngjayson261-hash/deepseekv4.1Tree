@@ -580,7 +580,7 @@ jobs:
 
       - name: Upload diff coverage report
         if: ${{ !cancelled() && matrix.group.npu_type == 'cpu' && inputs.enable-coverage != true && steps.filter.outputs.src == 'true' && github.base_ref != '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: |

@@ -166,7 +166,7 @@ jobs:
         # Same artifact contract as the ci-gate job: bot_ci_gate_comment.yml
         # (workflow_run, base repo context) posts it to the PR.
         if: ${{ !cancelled() && steps.package.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-gate-result-${{ github.run_id }}
           retention-days: 1
